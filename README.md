@@ -4,17 +4,15 @@ A virtual flipbook that looks and feels like a real printed magazine on a
 phone. Plain HTML, CSS and JS — one static site, no build step.
 
 - Designed for **landscape**. In portrait it shows an animated
-  "Please rotate your phone" screen, and the book opens by itself once the
-  phone is turned sideways.
-- **Tap to open** requests fullscreen and locks landscape where the browser
-  supports it (Android). On iPhone, rotate the phone manually — the rotate
-  screen handles it.
+  "Please rotate your phone" screen; turn the phone sideways and the closed
+  book is ready — just flip the cover to start reading. No buttons.
 - Starts as a closed book (front cover only, centred), opens into two-page
   spreads with a centre spine shadow, and ends on the back cover alone,
   centred. Turning backwards reverses this exactly.
 - Real paper page turns with [StPageFlip](https://github.com/Nodlik/StPageFlip):
   pages bend and curl, follow your finger, show their back side, and cast a
-  dynamic fold shadow. Drag, swipe or tap. Hard covers, soft inner pages,
+  dynamic fold shadow, at a slow, natural pace (about 1.25 seconds a turn).
+  Drag, swipe or tap. Hard covers, soft inner pages,
   soft paper sound.
 
 ## Adding your photos

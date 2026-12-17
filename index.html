@@ -46,7 +46,7 @@
   }
   #bookWrap{
     position:relative;
-    transition:transform .9s cubic-bezier(.33,1,.68,1);
+    transition:transform 1.25s cubic-bezier(.25,.8,.35,1);
     will-change:transform;
   }
   #bookHost{position:relative;z-index:2}
@@ -68,13 +68,13 @@
     left:50%;width:50%;
     background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.62),rgba(0,0,0,0) 70%);
     filter:blur(6px);
-    transition:left .9s cubic-bezier(.33,1,.68,1),width .9s cubic-bezier(.33,1,.68,1);
+    transition:left 1.25s cubic-bezier(.25,.8,.35,1),width 1.25s cubic-bezier(.25,.8,.35,1);
   }
 
   /* center spine shadow, only on open spreads */
   #spine{
     position:absolute;top:0;bottom:0;left:50%;width:64px;margin-left:-32px;z-index:3;
-    pointer-events:none;opacity:0;transition:opacity .5s ease;
+    pointer-events:none;opacity:0;transition:opacity .8s ease;
     background:linear-gradient(to right,transparent,rgba(60,40,20,.18) 42%,rgba(40,26,12,.32) 50%,rgba(60,40,20,.18) 58%,transparent);
   }
   #bookWrap.mid #spine{opacity:1}
@@ -111,7 +111,7 @@
     -webkit-user-drag:none;
   }
 
-  /* ---------- tap to open ---------- */
+  /* ---------- buttons ---------- */
   .open-btn{
     min-height:52px;padding:0 30px;border-radius:999px;border:0;cursor:pointer;
     font-family:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;
@@ -120,13 +120,6 @@
     transition:opacity .45s ease,transform .45s ease;
   }
   .open-btn:active{transform:scale(.96)}
-  #openBtn{
-    position:absolute;z-index:30;left:50%;
-    bottom:calc(var(--safe-b) + 22px);
-    transform:translateX(-50%);
-  }
-  #openBtn:active{transform:translateX(-50%) scale(.96)}
-  #openBtn.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(10px)}
 
   /* ---------- rotate screen (portrait) ---------- */
   #rotate{
@@ -139,7 +132,6 @@
   }
   @media (orientation:portrait){
     #rotate{opacity:1;visibility:visible;pointer-events:auto}
-    #openBtn{display:none}
   }
   .phone-anim{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
   .phone-anim .ring{
@@ -209,16 +201,13 @@
   </div>
 </div>
 
-<button class="open-btn" id="openBtn" type="button">Tap to open</button>
-
 <div id="rotate" role="dialog" aria-label="Please rotate your phone">
   <div class="phone-anim" aria-hidden="true">
     <div class="ring"></div>
     <div class="phone"></div>
   </div>
   <h1>Please rotate your phone</h1>
-  <p>This magazine opens in landscape, like a real book. Turn your phone sideways and it will open by itself.</p>
-  <button class="open-btn" id="rotateOpenBtn" type="button">Tap to open</button>
+  <p>This magazine opens in landscape, like a real book. Turn your phone sideways, then flip the cover to start reading.</p>
 </div>
 
 <div id="loading">
@@ -234,7 +223,7 @@
 
   var MIN_INNER = 8;    /* blank inner pages when no photos are added yet */
   var MAX_INNER = 40;   /* inner photos are auto-detected up to 40.jpg    */
-  var FLIP_MS   = 900;  /* one page turn, milliseconds                    */
+  var FLIP_MS   = 1250; /* one page turn, milliseconds: slow, like paper  */
 
   var stage   = document.getElementById("stage");
   var wrap    = document.getElementById("bookWrap");
@@ -242,7 +231,6 @@
   var shadow  = document.getElementById("bookShadow");
   var stackL  = document.getElementById("stackL");
   var stackR  = document.getElementById("stackR");
-  var openBtn = document.getElementById("openBtn");
   var loading = document.getElementById("loading");
 
   var pageFlip = null;
@@ -251,8 +239,6 @@
   var current = 0;          /* first page index of the visible spread */
   var pageW = 0, pageH = 0;
   var lastDirection = 1;    /* 1 = turning forward, -1 = backward     */
-  var opened = false;
-  var pendingOpen = false;  /* tapped in portrait, open once landscape */
   var resizeTimer = null;
 
   function isPortrait(){ return window.innerHeight >= window.innerWidth; }
@@ -353,9 +339,11 @@
       showCover: true,        /* front cover alone, back cover alone */
       usePortrait: false,     /* always a two-page spread            */
       drawShadow: true,
-      maxShadowOpacity: 0.45,
-      flippingTime: FLIP_MS,
-      swipeDistance: 24,
+      maxShadowOpacity: 0.32,
+      /* StPageFlip scales flippingTime by travel distance in px, so
+         convert our desired real duration for this page size */
+      flippingTime: Math.round(FLIP_MS * 1000 / (2 * pageW - pageH / 10)),
+      swipeDistance: 16,
       mobileScrollSupport: false,
       useMouseEvents: true,
       showPageCorners: true,
@@ -366,7 +354,6 @@
 
     pageFlip.on("flip", function(e){
       current = e.data;
-      if(current > 0) markOpened();
       settle();
     });
     pageFlip.on("changeState", function(e){
@@ -451,65 +438,16 @@
       filter.type = "bandpass";
       filter.Q.value = 0.9;
       filter.frequency.setValueAtTime(hard ? 700 : 1100, t);
-      filter.frequency.exponentialRampToValueAtTime(hard ? 320 : 480, t + 0.34);
+      filter.frequency.exponentialRampToValueAtTime(hard ? 300 : 450, t + 0.62);
       var gain = audioCtx.createGain();
-      var peak = hard ? 0.13 : 0.09;
+      var peak = hard ? 0.10 : 0.07;
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(peak, t + 0.07);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + (hard ? 0.46 : 0.38));
+      gain.gain.exponentialRampToValueAtTime(peak, t + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (hard ? 0.85 : 0.72));
       src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-      src.start(t); src.stop(t + 0.55);
+      src.start(t); src.stop(t + 0.95);
     }catch(e){}
   }
-
-  /* ---------- tap to open: fullscreen + landscape lock ---------- */
-  function markOpened(){
-    opened = true;
-    openBtn.classList.add("hidden");
-  }
-  function openCover(){
-    if(!pageFlip) return;
-    if(current === 0){
-      lastDirection = 1;
-      pageFlip.flipNext();
-    }
-    markOpened();
-  }
-  function tapToOpen(){
-    ensureAudio();
-    var el = document.documentElement;
-    var request = el.requestFullscreen || el.webkitRequestFullscreen;
-    var entered = Promise.resolve();
-    if(request && !document.fullscreenElement){
-      try{
-        var p = request.call(el, { navigationUI: "hide" });
-        if(p && p.catch) entered = p.catch(function(){
-          try{ return request.call(el); }catch(e){}
-        });
-      }catch(e){
-        try{ request.call(el); }catch(e2){}
-      }
-    }
-    entered.then(function(){
-      /* lock landscape where supported (Android); iPhone keeps the
-         rotate screen until the phone is turned sideways */
-      if(screen.orientation && screen.orientation.lock){
-        try{
-          var lock = screen.orientation.lock("landscape");
-          if(lock && lock.catch) lock.catch(function(){});
-        }catch(e){}
-      }
-      setTimeout(function(){
-        if(isPortrait()){
-          pendingOpen = true;   /* opens by itself once rotated */
-        }else{
-          openCover();
-        }
-      }, 380);
-    });
-  }
-  openBtn.addEventListener("click", tapToOpen);
-  document.getElementById("rotateOpenBtn").addEventListener("click", tapToOpen);
 
   /* ---------- input helpers ---------- */
   stage.addEventListener("pointerdown", function(e){
@@ -545,13 +483,7 @@
   function onResize(){
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
-      if(!isPortrait() && pendingOpen){
-        pendingOpen = false;
-        maybeRebuild();
-        setTimeout(openCover, 300);  /* rotated: the book opens by itself */
-      }else{
-        maybeRebuild();
-      }
+      maybeRebuild();
     }, 160);
   }
   window.addEventListener("resize", onResize);
