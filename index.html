@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="A virtual flipbook that looks and feels like a real printed magazine." />
+<link rel="icon" href="data:," />
+<title>My Flipbook</title>
+<style>
+  :root{
+    --bg:#171210;
+    --ink:#f3ead9;
+    --ink-dim:rgba(243,234,217,.66);
+    --accent:#d9a45b;
+    --paper:#fdfbf5;
+    --paper-cover:#f3ecdc;
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-r:env(safe-area-inset-right,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;position:fixed;inset:0;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 38%, #2b2018 0%, #1d1611 52%, #120d0a 100%);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    overscroll-behavior:none;
+    touch-action:none;
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
+  }
+  /* subtle grain over the room */
+  body::before{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- stage & book ---------- */
+  #stage{
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
+    padding:calc(var(--safe-t) + 6px) calc(var(--safe-r) + 6px) calc(var(--safe-b) + 6px) calc(var(--safe-l) + 6px);
+  }
+  #bookWrap{
+    position:relative;
+    transition:transform .9s cubic-bezier(.33,1,.68,1);
+    will-change:transform;
+  }
+  #bookHost{position:relative;z-index:2}
+  .stf__parent{touch-action:none !important}
+  .stf__wrapper{margin:0 auto}
+
+  /* page-stack edges (thickness of the pages still to read / already read) */
+  .stack{
+    position:absolute;top:.6%;height:98.8%;z-index:1;pointer-events:none;width:0;
+    transition:width .6s ease;
+    background:repeating-linear-gradient(to right,#ece1cb 0 1px,#c9b995 1px 2px);
+    box-shadow:0 10px 28px rgba(0,0,0,.55);
+  }
+  #stackL{right:100%;border-radius:3px 0 0 3px}
+  #stackR{left:100%;border-radius:0 3px 3px 0}
+
+  #bookShadow{
+    position:absolute;z-index:0;bottom:-26px;height:44px;pointer-events:none;
+    left:50%;width:50%;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.62),rgba(0,0,0,0) 70%);
+    filter:blur(6px);
+    transition:left .9s cubic-bezier(.33,1,.68,1),width .9s cubic-bezier(.33,1,.68,1);
+  }
+
+  /* center spine shadow, only on open spreads */
+  #spine{
+    position:absolute;top:0;bottom:0;left:50%;width:64px;margin-left:-32px;z-index:3;
+    pointer-events:none;opacity:0;transition:opacity .5s ease;
+    background:linear-gradient(to right,transparent,rgba(60,40,20,.18) 42%,rgba(40,26,12,.32) 50%,rgba(60,40,20,.18) 58%,transparent);
+  }
+  #bookWrap.mid #spine{opacity:1}
+
+  /* ---------- pages ---------- */
+  .page{
+    width:100%;height:100%;overflow:hidden;position:relative;
+    background:
+      linear-gradient(105deg,rgba(120,90,50,.05),transparent 30%,transparent 72%,rgba(120,90,50,.07)),
+      var(--paper);
+  }
+  .page--right{border-radius:2px 7px 7px 2px}
+  .page--left{border-radius:7px 2px 2px 7px}
+  /* soft shading where the page meets the spine */
+  .page::before{
+    content:"";position:absolute;top:0;bottom:0;width:34px;z-index:1;pointer-events:none;
+  }
+  .page--right::before{left:0;background:linear-gradient(to right,rgba(70,50,25,.16),transparent)}
+  .page--left::before{right:0;background:linear-gradient(to left,rgba(70,50,25,.16),transparent)}
+  /* paper fibre */
+  .page::after{
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+  }
+  .page.cover{
+    background:
+      linear-gradient(105deg,rgba(120,90,50,.10),transparent 34%,transparent 70%,rgba(120,90,50,.13)),
+      var(--paper-cover);
+    box-shadow:inset 0 0 0 1px rgba(120,90,50,.20);
+  }
+  .page img{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;display:block;pointer-events:none;
+    -webkit-user-drag:none;
+  }
+
+  /* ---------- tap to open ---------- */
+  .open-btn{
+    min-height:52px;padding:0 30px;border-radius:999px;border:0;cursor:pointer;
+    font-family:inherit;font-size:17px;font-weight:700;letter-spacing:.02em;
+    background:var(--accent);color:#241708;
+    box-shadow:0 14px 34px rgba(0,0,0,.5);
+    transition:opacity .45s ease,transform .45s ease;
+  }
+  .open-btn:active{transform:scale(.96)}
+  #openBtn{
+    position:absolute;z-index:30;left:50%;
+    bottom:calc(var(--safe-b) + 22px);
+    transform:translateX(-50%);
+  }
+  #openBtn:active{transform:translateX(-50%) scale(.96)}
+  #openBtn.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(10px)}
+
+  /* ---------- rotate screen (portrait) ---------- */
+  #rotate{
+    position:absolute;inset:0;z-index:50;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+    padding:32px;text-align:center;
+    background:radial-gradient(120% 90% at 50% 38%, #2b2018 0%, #1d1611 52%, #120d0a 100%);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .45s ease,visibility .45s;
+  }
+  @media (orientation:portrait){
+    #rotate{opacity:1;visibility:visible;pointer-events:auto}
+    #openBtn{display:none}
+  }
+  .phone-anim{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
+  .phone-anim .ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:2px dashed rgba(243,234,217,.28);
+    animation:ringSpin 3.2s linear infinite;
+  }
+  .phone-anim .phone{
+    width:52px;height:94px;border:3px solid var(--ink);border-radius:13px;
+    position:relative;background:rgba(243,234,217,.06);
+    animation:phoneTurn 2.6s ease-in-out infinite;
+  }
+  .phone-anim .phone::before{
+    content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);
+    width:18px;height:4px;border-radius:2px;background:rgba(243,234,217,.55);
+  }
+  .phone-anim .phone::after{
+    content:"";position:absolute;inset:18px 8px 12px;border-radius:4px;
+    background:linear-gradient(160deg,rgba(217,164,91,.85),rgba(217,164,91,.35));
+  }
+  @keyframes phoneTurn{
+    0%,30%{transform:rotate(0deg)}
+    55%,85%{transform:rotate(90deg)}
+    100%{transform:rotate(0deg)}
+  }
+  @keyframes ringSpin{to{transform:rotate(360deg)}}
+  #rotate h1{
+    margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:500;
+    font-size:28px;letter-spacing:.02em;
+  }
+  #rotate p{margin:-12px 0 0;color:var(--ink-dim);font-size:15px;line-height:1.55;max-width:300px}
+
+  /* ---------- loading / error ---------- */
+  #loading{
+    position:absolute;inset:0;z-index:60;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    color:var(--ink-dim);font-size:15px;text-align:center;padding:32px;
+    transition:opacity .4s ease;
+  }
+  #loading.hidden{opacity:0;pointer-events:none}
+  .spinner{
+    width:38px;height:38px;border-radius:50%;
+    border:3px solid rgba(243,234,217,.2);border-top-color:var(--accent);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loading .reload{display:none}
+  #loading.error .spinner{display:none}
+  #loading.error .reload{display:block}
+
+  @media (prefers-reduced-motion:reduce){
+    #bookWrap,#bookShadow{transition:none}
+    .phone-anim .phone,.phone-anim .ring{animation:none}
+    .phone-anim .phone{transform:rotate(90deg)}
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="bookWrap">
+    <div id="bookShadow"></div>
+    <div class="stack" id="stackL"></div>
+    <div class="stack" id="stackR"></div>
+    <div id="bookHost"></div>
+    <div id="spine"></div>
+  </div>
+</div>
+
+<button class="open-btn" id="openBtn" type="button">Tap to open</button>
+
+<div id="rotate" role="dialog" aria-label="Please rotate your phone">
+  <div class="phone-anim" aria-hidden="true">
+    <div class="ring"></div>
+    <div class="phone"></div>
+  </div>
+  <h1>Please rotate your phone</h1>
+  <p>This magazine opens in landscape, like a real book. Turn your phone sideways and it will open by itself.</p>
+  <button class="open-btn" id="rotateOpenBtn" type="button">Tap to open</button>
+</div>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div id="loadingText">Opening the magazine…</div>
+  <button class="open-btn reload" type="button" onclick="location.reload()">Reload</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var MIN_INNER = 8;    /* blank inner pages when no photos are added yet */
+  var MAX_INNER = 40;   /* inner photos are auto-detected up to 40.jpg    */
+  var FLIP_MS   = 900;  /* one page turn, milliseconds                    */
+
+  var stage   = document.getElementById("stage");
+  var wrap    = document.getElementById("bookWrap");
+  var host    = document.getElementById("bookHost");
+  var shadow  = document.getElementById("bookShadow");
+  var stackL  = document.getElementById("stackL");
+  var stackR  = document.getElementById("stackR");
+  var openBtn = document.getElementById("openBtn");
+  var loading = document.getElementById("loading");
+
+  var pageFlip = null;
+  var images = [];          /* src per page, or null for a blank page */
+  var totalPages = 0;
+  var current = 0;          /* first page index of the visible spread */
+  var pageW = 0, pageH = 0;
+  var lastDirection = 1;    /* 1 = turning forward, -1 = backward     */
+  var opened = false;
+  var pendingOpen = false;  /* tapped in portrait, open once landscape */
+  var resizeTimer = null;
+
+  function isPortrait(){ return window.innerHeight >= window.innerWidth; }
+
+  /* ---------- find the photos in /pages ---------- */
+  function probe(src){
+    return new Promise(function(resolve){
+      var img = new Image();
+      var done = false;
+      var timer = setTimeout(function(){ finish(null); }, 6000);
+      function finish(value){
+        if(done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(value);
+      }
+      img.onload  = function(){ finish(src); };
+      img.onerror = function(){ finish(null); };   /* missing file = blank page */
+      img.src = src;
+    });
+  }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+
+  function loadImages(){
+    var jobs = [probe("pages/cover.jpg")];
+    var i;
+    for(i = 1; i <= MAX_INNER; i++) jobs.push(probe("pages/" + pad(i) + ".jpg"));
+    jobs.push(probe("pages/back.jpg"));
+
+    return Promise.all(jobs).then(function(results){
+      var cover = results[0];
+      var back  = results[results.length - 1];
+      var inner = results.slice(1, results.length - 1);
+
+      var highest = 0;
+      inner.forEach(function(src, idx){ if(src) highest = idx + 1; });
+
+      var innerCount = Math.max(MIN_INNER, highest);
+      if(innerCount % 2 === 1) innerCount += 1;  /* keep spreads even */
+
+      images = [cover];
+      for(var k = 0; k < innerCount; k++) images.push(inner[k] || null);
+      images.push(back);
+      totalPages = images.length;   /* always even: cover + even inner + back */
+    });
+  }
+
+  /* ---------- sizing: page ratio 2:3, spread 4:3 ---------- */
+  function computeSize(){
+    var w = window.innerWidth, h = window.innerHeight;
+    var spreadW = Math.min(w * 0.98, h * 0.96 * 4 / 3);
+    var pw = Math.max(120, Math.floor(spreadW / 2));
+    var ph = Math.floor(pw * 3 / 2);
+    return { w: pw, h: ph };
+  }
+
+  function pageEl(index){
+    var el = document.createElement("div");
+    var isCover = index === 0 || index === totalPages - 1;
+    el.className = "page " + (index % 2 === 0 ? "page--right" : "page--left") +
+                   (isCover ? " cover" : "");
+    el.setAttribute("data-density", isCover ? "hard" : "soft");
+    if(images[index]){
+      var img = document.createElement("img");
+      img.src = images[index];
+      img.alt = "";
+      img.draggable = false;
+      el.appendChild(img);
+    }
+    return el;
+  }
+
+  function buildBook(keepIndex){
+    if(!window.St || !St.PageFlip){
+      loading.classList.add("error");
+      document.getElementById("loadingText").textContent =
+        "The page-turn library could not load. Check your connection and reload.";
+      return false;
+    }
+    var size = computeSize();
+    pageW = size.w; pageH = size.h;
+    current = Math.max(0, Math.min(keepIndex || 0, totalPages - 1));
+
+    if(pageFlip){ try{ pageFlip.destroy(); }catch(e){} pageFlip = null; }
+    host.innerHTML = "";
+    var book = document.createElement("div");
+    host.appendChild(book);
+    for(var i = 0; i < totalPages; i++) book.appendChild(pageEl(i));
+
+    wrap.style.width  = (pageW * 2) + "px";
+    wrap.style.height = pageH + "px";
+
+    pageFlip = new St.PageFlip(book, {
+      width: pageW,
+      height: pageH,
+      size: "fixed",
+      autoSize: false,
+      showCover: true,        /* front cover alone, back cover alone */
+      usePortrait: false,     /* always a two-page spread            */
+      drawShadow: true,
+      maxShadowOpacity: 0.45,
+      flippingTime: FLIP_MS,
+      swipeDistance: 24,
+      mobileScrollSupport: false,
+      useMouseEvents: true,
+      showPageCorners: true,
+      disableFlipByClick: false,
+      startPage: current
+    });
+    pageFlip.loadFromHTML(book.querySelectorAll(".page"));
+
+    pageFlip.on("flip", function(e){
+      current = e.data;
+      if(current > 0) markOpened();
+      settle();
+    });
+    pageFlip.on("changeState", function(e){
+      if(e.data === "flipping"){
+        paperSound(current === 0 || current >= totalPages - 2);
+        glide();
+      }else if(e.data === "read"){
+        settle();
+      }
+    });
+
+    settle(true);
+    return true;
+  }
+
+  /* ---------- centring: cover / spread / back cover ---------- */
+  function offsetFor(pageIndex){
+    if(pageIndex === 0) return -pageW / 2;               /* cover centred      */
+    if(pageIndex === totalPages - 1) return pageW / 2;   /* back cover centred */
+    return 0;                                            /* spread centred     */
+  }
+  function applyLayout(pageIndex, instant){
+    if(instant){
+      var old = wrap.style.transition;
+      wrap.style.transition = "none";
+      wrap.style.transform = "translateX(" + offsetFor(pageIndex) + "px)";
+      void wrap.offsetWidth;  /* reflow so the jump is not animated */
+      wrap.style.transition = old;
+    }else{
+      wrap.style.transform = "translateX(" + offsetFor(pageIndex) + "px)";
+    }
+    var mid = pageIndex > 0 && pageIndex < totalPages - 1;
+    wrap.classList.toggle("mid", mid);
+    if(pageIndex === 0){ shadow.style.left = "50%"; shadow.style.width = "50%"; }
+    else if(pageIndex === totalPages - 1){ shadow.style.left = "0%"; shadow.style.width = "50%"; }
+    else { shadow.style.left = "2%"; shadow.style.width = "96%"; }
+
+    var progress = totalPages > 1 ? pageIndex / (totalPages - 1) : 0;
+    var maxStack = Math.min(11, 3 + totalPages * 0.45);
+    stackL.style.width = (progress * maxStack).toFixed(1) + "px";
+    stackR.style.width = ((1 - progress) * maxStack).toFixed(1) + "px";
+  }
+  /* glide to where this turn will land, while the page is turning */
+  function glide(){
+    var target = current;
+    if(lastDirection > 0){
+      target = current >= totalPages - 3 ? totalPages - 1 : Math.min(current + 1, totalPages - 1);
+      if(current === 0) target = 1;
+    }else{
+      target = current <= 1 ? 0 : current - 2;
+      if(current === totalPages - 1) target = totalPages - 3;
+    }
+    applyLayout(target, false);
+  }
+  /* exact resting position for the page actually showing */
+  function settle(instant){ applyLayout(current, !!instant); }
+
+  /* ---------- soft paper sound (synthesised, no audio file) ---------- */
+  var audioCtx = null, noiseBuffer = null;
+  function ensureAudio(){
+    if(audioCtx){
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return;
+    try{
+      audioCtx = new AC();
+      var len = Math.floor(audioCtx.sampleRate * 0.6);
+      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var data = noiseBuffer.getChannelData(0);
+      for(var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }catch(e){ audioCtx = null; }
+  }
+  function paperSound(hard){
+    if(!audioCtx || !noiseBuffer) return;
+    try{
+      var t = audioCtx.currentTime;
+      var src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 0.9;
+      filter.frequency.setValueAtTime(hard ? 700 : 1100, t);
+      filter.frequency.exponentialRampToValueAtTime(hard ? 320 : 480, t + 0.34);
+      var gain = audioCtx.createGain();
+      var peak = hard ? 0.13 : 0.09;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(peak, t + 0.07);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (hard ? 0.46 : 0.38));
+      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.start(t); src.stop(t + 0.55);
+    }catch(e){}
+  }
+
+  /* ---------- tap to open: fullscreen + landscape lock ---------- */
+  function markOpened(){
+    opened = true;
+    openBtn.classList.add("hidden");
+  }
+  function openCover(){
+    if(!pageFlip) return;
+    if(current === 0){
+      lastDirection = 1;
+      pageFlip.flipNext();
+    }
+    markOpened();
+  }
+  function tapToOpen(){
+    ensureAudio();
+    var el = document.documentElement;
+    var request = el.requestFullscreen || el.webkitRequestFullscreen;
+    var entered = Promise.resolve();
+    if(request && !document.fullscreenElement){
+      try{
+        var p = request.call(el, { navigationUI: "hide" });
+        if(p && p.catch) entered = p.catch(function(){
+          try{ return request.call(el); }catch(e){}
+        });
+      }catch(e){
+        try{ request.call(el); }catch(e2){}
+      }
+    }
+    entered.then(function(){
+      /* lock landscape where supported (Android); iPhone keeps the
+         rotate screen until the phone is turned sideways */
+      if(screen.orientation && screen.orientation.lock){
+        try{
+          var lock = screen.orientation.lock("landscape");
+          if(lock && lock.catch) lock.catch(function(){});
+        }catch(e){}
+      }
+      setTimeout(function(){
+        if(isPortrait()){
+          pendingOpen = true;   /* opens by itself once rotated */
+        }else{
+          openCover();
+        }
+      }, 380);
+    });
+  }
+  openBtn.addEventListener("click", tapToOpen);
+  document.getElementById("rotateOpenBtn").addEventListener("click", tapToOpen);
+
+  /* ---------- input helpers ---------- */
+  stage.addEventListener("pointerdown", function(e){
+    ensureAudio();
+    lastDirection = e.clientX > window.innerWidth / 2 ? 1 : -1;
+  }, { passive: true });
+
+  document.addEventListener("keydown", function(e){
+    if(!pageFlip) return;
+    if(e.key === "ArrowRight" || e.key === " "){
+      e.preventDefault(); lastDirection = 1; pageFlip.flipNext();
+    }else if(e.key === "ArrowLeft"){
+      e.preventDefault(); lastDirection = -1; pageFlip.flipPrev();
+    }
+  });
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  /* ---------- rotation & resize ---------- */
+  function maybeRebuild(){
+    if(isPortrait() || !totalPages) return;  /* rotate screen covers portrait */
+    var size = computeSize();
+    if(pageFlip && Math.abs(size.w - pageW) < 3 && Math.abs(size.h - pageH) < 3){
+      settle();
+      return;
+    }
+    if(pageFlip && pageFlip.getState && pageFlip.getState() !== "read"){
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(maybeRebuild, 500);  /* wait for the turn to finish */
+      return;
+    }
+    buildBook(current);
+  }
+  function onResize(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      if(!isPortrait() && pendingOpen){
+        pendingOpen = false;
+        maybeRebuild();
+        setTimeout(openCover, 300);  /* rotated: the book opens by itself */
+      }else{
+        maybeRebuild();
+      }
+    }, 160);
+  }
+  window.addEventListener("resize", onResize);
+  window.addEventListener("orientationchange", onResize);
+  if(window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  /* small handle for checking the book from the console */
+  window.flipbook = {
+    next: function(){ lastDirection = 1; if(pageFlip) pageFlip.flipNext(); },
+    prev: function(){ lastDirection = -1; if(pageFlip) pageFlip.flipPrev(); },
+    current: function(){ return current; },
+    total: function(){ return totalPages; }
+  };
+
+  /* ---------- start ---------- */
+  loadImages().then(function(){
+    if(buildBook(0)) loading.classList.add("hidden");
+  });
+})();
+</script>
+</body>
+</html>
