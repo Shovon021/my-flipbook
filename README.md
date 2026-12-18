@@ -25,16 +25,19 @@ Put your photos in the **`pages`** folder with exactly these names
 | `pages/cover.jpg` | Front cover |
 | `pages/01.jpg` | Inner page 1 |
 | `pages/02.jpg` | Inner page 2 |
-| `pages/03.jpg` … `pages/08.jpg` | Inner pages 3–8 |
+| `pages/03.jpg` … `pages/12.jpg` | Inner pages 3–12 |
 | `pages/back.jpg` | Back cover |
 
 Rules:
 
 - **Missing files stay blank.** With no photos at all you get a front cover,
-  8 blank off-white inner pages and a back cover.
-- **More pages:** keep numbering — `09.jpg`, `10.jpg`, `11.jpg`, … up to
+  12 blank off-white inner pages and a back cover.
+- **More pages:** keep numbering — `13.jpg`, `14.jpg`, `15.jpg`, … up to
   `40.jpg`. The book detects them automatically. If the inner page count is
-  odd, one blank page is added so the spreads stay even.
+  odd, one blank page is added so the spreads stay even. Photos load only
+  around the pages you are reading, so even a thick book stays smooth on a
+  phone and on a computer (where the book is capped at a natural magazine
+  size instead of filling the whole monitor).
 - **Size:** pages are **2:3** (for example 1000 × 1500 px). Each photo fills
   the whole page (`object-fit: cover`), so a photo with a different shape is
   cropped in the middle, never stretched.

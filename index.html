@@ -32,11 +32,6 @@
     -webkit-user-select:none;user-select:none;
     -webkit-touch-callout:none;
   }
-  /* subtle grain over the room */
-  body::before{
-    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
-  }
 
   /* ---------- stage & book ---------- */
   #stage{
@@ -51,6 +46,7 @@
   }
   #bookHost{position:relative;z-index:2}
   .stf__parent{touch-action:none !important}
+  .stf__item{transform:translateZ(0);backface-visibility:hidden}
   .stf__wrapper{margin:0 auto}
 
   /* page-stack edges (thickness of the pages still to read / already read) */
@@ -65,10 +61,10 @@
 
   #bookShadow{
     position:absolute;z-index:0;bottom:-26px;height:44px;pointer-events:none;
-    left:50%;width:50%;
+    left:0;width:100%;
     background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.62),rgba(0,0,0,0) 70%);
-    filter:blur(6px);
-    transition:left 1.25s cubic-bezier(.25,.8,.35,1),width 1.25s cubic-bezier(.25,.8,.35,1);
+    transform:scaleX(.5);transform-origin:right center;
+    transition:transform 1.25s cubic-bezier(.25,.8,.35,1);
   }
 
   /* center spine shadow, only on open spreads */
@@ -94,10 +90,10 @@
   }
   .page--right::before{left:0;background:linear-gradient(to right,rgba(70,50,25,.16),transparent)}
   .page--left::before{right:0;background:linear-gradient(to left,rgba(70,50,25,.16),transparent)}
-  /* paper fibre */
+  /* faint paper fibre: cheap repeating lines, no SVG filter repaint */
   .page::after{
-    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.35;
+    background:repeating-linear-gradient(93deg,rgba(120,90,50,.035) 0 1px,transparent 1px 4px);
   }
   .page.cover{
     background:
@@ -221,7 +217,7 @@
 (function(){
   "use strict";
 
-  var MIN_INNER = 8;    /* blank inner pages when no photos are added yet */
+  var MIN_INNER = 12;   /* blank inner pages when no photos are added yet */
   var MAX_INNER = 40;   /* inner photos are auto-detected up to 40.jpg    */
   var FLIP_MS   = 1250; /* one page turn, milliseconds: slow, like paper  */
 
@@ -245,18 +241,17 @@
 
   /* ---------- find the photos in /pages ---------- */
   function probe(src){
+    /* HEAD request only: with many pages we must not download and decode
+       every photo before the book can open. Missing file = blank page. */
+    if(window.fetch && location.protocol.indexOf("http") === 0){
+      return fetch(src, { method: "HEAD" }).then(function(r){
+        return r.ok ? src : null;
+      }).catch(function(){ return null; });
+    }
     return new Promise(function(resolve){
       var img = new Image();
-      var done = false;
-      var timer = setTimeout(function(){ finish(null); }, 6000);
-      function finish(value){
-        if(done) return;
-        done = true;
-        clearTimeout(timer);
-        resolve(value);
-      }
-      img.onload  = function(){ finish(src); };
-      img.onerror = function(){ finish(null); };   /* missing file = blank page */
+      img.onload  = function(){ resolve(src); };
+      img.onerror = function(){ resolve(null); };
       img.src = src;
     });
   }
@@ -289,7 +284,7 @@
   /* ---------- sizing: page ratio 2:3, spread 4:3 ---------- */
   function computeSize(){
     var w = window.innerWidth, h = window.innerHeight;
-    var spreadW = Math.min(w * 0.98, h * 0.96 * 4 / 3);
+    var spreadW = Math.min(w * 0.98, h * 0.96 * 4 / 3, 1000);
     var pw = Math.max(120, Math.floor(spreadW / 2));
     var ph = Math.floor(pw * 3 / 2);
     return { w: pw, h: ph };
@@ -301,14 +296,26 @@
     el.className = "page " + (index % 2 === 0 ? "page--right" : "page--left") +
                    (isCover ? " cover" : "");
     el.setAttribute("data-density", isCover ? "hard" : "soft");
-    if(images[index]){
-      var img = document.createElement("img");
-      img.src = images[index];
-      img.alt = "";
-      img.draggable = false;
-      el.appendChild(img);
-    }
+    el.setAttribute("data-page-index", index);
     return el;
+  }
+
+  /* Load photos only around the current spread (two spreads ahead and
+     behind), so a book with many pages stays smooth on any computer. */
+  function syncImages(){
+    var els = host.querySelectorAll(".page");
+    for(var i = 0; i < els.length; i++){
+      var idx = +els[i].getAttribute("data-page-index");
+      if(!images[idx] || els[i].querySelector("img")) continue;
+      if(Math.abs(idx - current) <= 6){
+        var img = document.createElement("img");
+        img.decoding = "async";
+        img.alt = "";
+        img.draggable = false;
+        img.src = images[idx];
+        els[i].appendChild(img);
+      }
+    }
   }
 
   function buildBook(keepIndex){
@@ -346,7 +353,7 @@
       swipeDistance: 16,
       mobileScrollSupport: false,
       useMouseEvents: true,
-      showPageCorners: true,
+      showPageCorners: !window.matchMedia("(hover: hover) and (pointer: fine)").matches,
       disableFlipByClick: false,
       startPage: current
     });
@@ -354,6 +361,7 @@
 
     pageFlip.on("flip", function(e){
       current = e.data;
+      syncImages();
       settle();
     });
     pageFlip.on("changeState", function(e){
@@ -365,6 +373,7 @@
       }
     });
 
+    syncImages();
     settle(true);
     return true;
   }
@@ -387,12 +396,12 @@
     }
     var mid = pageIndex > 0 && pageIndex < totalPages - 1;
     wrap.classList.toggle("mid", mid);
-    if(pageIndex === 0){ shadow.style.left = "50%"; shadow.style.width = "50%"; }
-    else if(pageIndex === totalPages - 1){ shadow.style.left = "0%"; shadow.style.width = "50%"; }
-    else { shadow.style.left = "2%"; shadow.style.width = "96%"; }
+    if(pageIndex === 0){ shadow.style.transformOrigin = "right center"; shadow.style.transform = "scaleX(.5)"; }
+    else if(pageIndex === totalPages - 1){ shadow.style.transformOrigin = "left center"; shadow.style.transform = "scaleX(.5)"; }
+    else { shadow.style.transform = "scaleX(.96)"; }
 
     var progress = totalPages > 1 ? pageIndex / (totalPages - 1) : 0;
-    var maxStack = Math.min(11, 3 + totalPages * 0.45);
+    var maxStack = Math.min(16, 4 + totalPages * 0.35);
     stackL.style.width = (progress * maxStack).toFixed(1) + "px";
     stackR.style.width = ((1 - progress) * maxStack).toFixed(1) + "px";
   }
@@ -469,7 +478,7 @@
   function maybeRebuild(){
     if(isPortrait() || !totalPages) return;  /* rotate screen covers portrait */
     var size = computeSize();
-    if(pageFlip && Math.abs(size.w - pageW) < 3 && Math.abs(size.h - pageH) < 3){
+    if(pageFlip && Math.abs(size.w - pageW) < 8 && Math.abs(size.h - pageH) < 8){
       settle();
       return;
     }
@@ -484,7 +493,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function(){
       maybeRebuild();
-    }, 160);
+    }, 220);
   }
   window.addEventListener("resize", onResize);
   window.addEventListener("orientationchange", onResize);
