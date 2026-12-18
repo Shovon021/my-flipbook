@@ -47,6 +47,8 @@
   #bookHost{position:relative;z-index:2}
   .stf__parent{touch-action:none !important}
   .stf__item{transform:translateZ(0);backface-visibility:hidden}
+  /* gentler perspective: hard covers no longer balloon past the book */
+  .stf__block{perspective:4500px !important}
   .stf__hardShadow{
     background:linear-gradient(to left,rgba(43,28,14,.10),rgba(43,28,14,.035) 55%,rgba(43,28,14,0) 100%) !important;
   }
