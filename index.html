@@ -48,7 +48,7 @@
   #stage{
     position:absolute;inset:0;
     display:flex;align-items:center;justify-content:center;
-    padding:calc(var(--safe-t) + 6px) calc(var(--safe-r) + 6px) calc(var(--safe-b) + 6px) calc(var(--safe-l) + 6px);
+    padding:calc(var(--safe-t) + 2px) calc(var(--safe-r) + 2px) calc(var(--safe-b) + 2px) calc(var(--safe-l) + 2px);
   }
   #bookWrap{
     position:relative;
@@ -76,7 +76,7 @@
   .stack{
     position:absolute;top:.6%;height:98.8%;z-index:1;pointer-events:none;width:0;
     transition:width .6s ease,opacity .3s ease;
-    background:repeating-linear-gradient(to right,#f2e8d2 0 1px,#d8c9a6 1px 2px,#efe4cb 2px 3px,#c4b28c 3px 4px);
+    background:repeating-linear-gradient(to right,#e9dfc9 0 1px,#cbbb98 1px 2px);
     box-shadow:0 10px 28px rgba(0,0,0,.55);
   }
   #stackL{right:100%;border-radius:3px 0 0 3px}
@@ -84,18 +84,18 @@
   #bookWrap.cover-turn .stack{opacity:0}
 
   #bookShadow{
-    position:absolute;z-index:0;bottom:-30px;height:54px;pointer-events:none;
-    left:0;width:100%;
-    background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.72),rgba(0,0,0,0) 70%);
+    position:absolute;z-index:0;bottom:-22px;height:46px;pointer-events:none;
+    left:-2%;width:104%;
+    background:radial-gradient(50% 50% at 50% 42%,rgba(0,0,0,.85) 0%,rgba(0,0,0,.55) 42%,rgba(0,0,0,0) 72%);
     transform:scaleX(.5);transform-origin:right center;
     transition:transform 1.25s cubic-bezier(.55,.06,.35,1);
   }
 
   /* center spine shadow, only on open spreads */
   #spine{
-    position:absolute;top:0;bottom:0;left:50%;width:64px;margin-left:-32px;z-index:3;
+    position:absolute;top:0;bottom:0;left:50%;width:110px;margin-left:-55px;z-index:3;
     pointer-events:none;opacity:0;transition:opacity .45s ease;
-    background:linear-gradient(to right,transparent,rgba(60,40,20,.18) 42%,rgba(40,26,12,.32) 50%,rgba(60,40,20,.18) 58%,transparent);
+    background:linear-gradient(to right,transparent 0%,rgba(50,32,16,.10) 30%,rgba(38,24,12,.30) 47%,rgba(24,15,8,.42) 50%,rgba(38,24,12,.30) 53%,rgba(50,32,16,.10) 70%,transparent 100%);
   }
   #bookWrap.mid:not(.cover-turn) #spine{opacity:1}
 
@@ -110,14 +110,23 @@
   .page--left{border-radius:7px 2px 2px 7px}
   /* soft shading where the page meets the spine */
   .page::before{
-    content:"";position:absolute;top:0;bottom:0;width:34px;z-index:1;pointer-events:none;
+    content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
   }
-  .page--right::before{left:0;background:linear-gradient(to right,rgba(70,50,25,.16),transparent)}
-  .page--left::before{right:0;background:linear-gradient(to left,rgba(70,50,25,.16),transparent)}
+  /* curved-page light: gutter valley -> bulge highlight -> outer falloff */
+  .page--right::before{background:linear-gradient(to right,
+    rgba(40,26,12,.34) 0%,rgba(40,26,12,.20) 4%,rgba(40,26,12,.07) 11%,
+    rgba(255,250,238,.05) 26%,rgba(255,250,238,.10) 42%,rgba(255,250,238,.03) 60%,
+    rgba(40,26,12,.02) 82%,rgba(40,26,12,.10) 96%,rgba(40,26,12,.18) 100%)}
+  .page--left::before{background:linear-gradient(to left,
+    rgba(40,26,12,.34) 0%,rgba(40,26,12,.20) 4%,rgba(40,26,12,.07) 11%,
+    rgba(255,250,238,.05) 26%,rgba(255,250,238,.10) 42%,rgba(255,250,238,.03) 60%,
+    rgba(40,26,12,.02) 82%,rgba(40,26,12,.10) 96%,rgba(40,26,12,.18) 100%)}
   /* faint paper fibre: cheap repeating lines, no SVG filter repaint */
   .page::after{
-    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.35;
-    background:repeating-linear-gradient(93deg,rgba(120,90,50,.035) 0 1px,transparent 1px 4px);
+    content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:
+      linear-gradient(to bottom,rgba(40,26,12,.10),transparent 6%,transparent 94%,rgba(40,26,12,.13)),
+      repeating-linear-gradient(93deg,rgba(120,90,50,.028) 0 1px,transparent 1px 4px);
   }
   .page.cover{
     background:
@@ -125,7 +134,7 @@
       var(--paper-cover);
     box-shadow:inset 0 0 0 1px rgba(120,90,50,.20);
   }
-  .page.cover::before{width:22px;opacity:.55}
+  .page.cover::before{opacity:.45}
   /* glossy magazine cover: soft diagonal sheen + binding crease */
   .page.cover::after{
     opacity:1;
@@ -157,7 +166,7 @@
   }
   .page img{
     position:absolute;inset:0;width:100%;height:100%;
-    object-fit:cover;display:block;pointer-events:none;
+    object-fit:cover;display:block;pointer-events:none;filter:saturate(.97) contrast(.995);
     -webkit-user-drag:none;
   }
 
@@ -347,7 +356,7 @@
   /* ---------- sizing: page ratio 2:3, spread 4:3 ---------- */
   function computeSize(){
     var w = window.innerWidth, h = window.innerHeight;
-    var spreadW = Math.min(w * 0.98, h * 0.96 * 4 / 3, 1000);
+    var spreadW = Math.min(w * 0.995, h * 0.99 * 4 / 3, 1100);
     var pw = Math.max(120, Math.floor(spreadW / 2));
     var ph = Math.floor(pw * 3 / 2);
     return { w: pw, h: ph };
