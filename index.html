@@ -60,13 +60,16 @@
   .stf__item{transform:translateZ(0);backface-visibility:hidden}
   /* gentler perspective: hard covers no longer balloon past the book */
   .stf__block{perspective:4500px !important}
+  /* very soft warm shadow only; the inner element is rotated 180deg by the
+     library, so its gradient direction is flipped to fade away from the
+     spine instead of ending in a hard grey band edge */
   .stf__hardShadow{
-    background:linear-gradient(to left,rgba(43,28,14,.10),rgba(43,28,14,.035) 55%,rgba(43,28,14,0) 100%) !important;
+    background:linear-gradient(to left,rgba(43,28,14,.055),rgba(43,28,14,.02) 55%,rgba(43,28,14,0) 100%) !important;
   }
   .stf__hardInnerShadow{
-    background:linear-gradient(to right,rgba(43,28,14,.08),rgba(43,28,14,.03) 55%,rgba(43,28,14,0) 100%) !important;
+    background:linear-gradient(to left,rgba(43,28,14,.045),rgba(43,28,14,.015) 55%,rgba(43,28,14,0) 100%) !important;
   }
-  .stf__outerShadow,.stf__innerShadow{opacity:.75}
+  .stf__outerShadow,.stf__innerShadow{opacity:.55}
   .stf__wrapper{margin:0 auto}
 
   /* page-stack edges (thickness of the pages still to read / already read) */
