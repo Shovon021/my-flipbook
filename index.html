@@ -285,6 +285,7 @@
 
   var pageFlip = null;
   var images = [];          /* src per page, or null for a blank page */
+  var music = [];           /* audio src per page, or null for silence */
   var totalPages = 0;
   var current = 0;          /* first page index of the visible spread */
   var pageW = 0, pageH = 0;
@@ -317,7 +318,12 @@
     for(i = 1; i <= MAX_INNER; i++) jobs.push(probe("pages/" + pad(i) + ".jpg"));
     jobs.push(probe("pages/back.jpg"));
 
-    return Promise.all(jobs).then(function(results){
+    var audioJobs = [probe("audio/cover.mp3")];
+    for(i = 1; i <= MAX_INNER; i++) audioJobs.push(probe("audio/" + pad(i) + ".mp3"));
+    audioJobs.push(probe("audio/back.mp3"));
+
+    return Promise.all([Promise.all(jobs), Promise.all(audioJobs)]).then(function(all){
+      var results = all[0], audioResults = all[1];
       var cover = results[0];
       var back  = results[results.length - 1];
       var inner = results.slice(1, results.length - 1);
@@ -332,6 +338,9 @@
       for(var k = 0; k < innerCount; k++) images.push(inner[k] || null);
       images.push(back);
       totalPages = images.length;   /* always even: cover + even inner + back */
+      music = [audioResults[0]];
+      for(var m = 0; m < innerCount; m++) music.push(audioResults[1 + m] || null);
+      music.push(audioResults[audioResults.length - 1]);
     });
   }
 
@@ -483,7 +492,44 @@
     applyLayout(target, false);
   }
   /* exact resting position for the page actually showing */
-  function settle(instant){ applyLayout(current, !!instant); }
+  function settle(instant){ applyLayout(current, !!instant); updateMusic(); }
+
+  /* ---------- per-page music: audio/cover.mp3, audio/01.mp3 ... audio/back.mp3
+     Loops while its page/spread is open, crossfades on page turn.
+     Starts only after the first tap/flip (browser autoplay rule). ---------- */
+  var musicEls = [new Audio(), new Audio()], musicActive = 0, musicSrc = null,
+      musicReady = false, musicFade = null;
+  musicEls.forEach(function(a){ a.loop = true; a.preload = "auto"; a.volume = 0; });
+  function musicForPage(idx){
+    if(idx === 0) return music[0] || null;
+    if(idx === totalPages - 1) return music[totalPages - 1] || null;
+    return music[idx] || music[idx + 1] || null;  /* spread: left page wins */
+  }
+  function fadeMusic(el, to, done){
+    var from = el.volume, t0 = performance.now();
+    function step(t){
+      var k = Math.min(1, (t - t0) / 900);
+      el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if(k < 1) requestAnimationFrame(step);
+      else if(done) done();
+    }
+    requestAnimationFrame(step);
+  }
+  function updateMusic(){
+    if(!musicReady || !totalPages) return;
+    var src = musicForPage(current);
+    if(src === musicSrc) return;
+    musicSrc = src;
+    var oldEl = musicEls[musicActive];
+    if(oldEl.src) fadeMusic(oldEl, 0, function(){ oldEl.pause(); });
+    if(!src) return;
+    musicActive = 1 - musicActive;
+    var el = musicEls[musicActive];
+    el.src = src; el.volume = 0;
+    var p = el.play();
+    if(p && p.catch) p.catch(function(){});
+    fadeMusic(el, 0.85);
+  }
 
   /* ---------- soft paper sound (synthesised, no audio file) ---------- */
   var audioCtx = null, noiseBuffer = null;
@@ -538,6 +584,7 @@
   }
   stage.addEventListener("pointerdown", function(e){
     ensureAudio();
+    if(!musicReady){ musicReady = true; updateMusic(); }
     goFullscreen();
     lastDirection = e.clientX > window.innerWidth / 2 ? 1 : -1;
   }, { passive: true });
@@ -582,7 +629,8 @@
     next: function(){ lastDirection = 1; if(pageFlip) pageFlip.flipNext(); },
     prev: function(){ lastDirection = -1; if(pageFlip) pageFlip.flipPrev(); },
     current: function(){ return current; },
-    total: function(){ return totalPages; }
+    total: function(){ return totalPages; },
+    music: function(){ return { src: musicSrc, playing: musicEls.some(function(a){ return !a.paused; }) }; }
   };
 
   /* ---------- start ---------- */

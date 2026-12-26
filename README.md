@@ -77,3 +77,12 @@ photos in `pages/` need the local server (or GitHub Pages) to load.
 - Paper sound is synthesised with Web Audio; there is no audio file.
 
 StPageFlip is MIT-licensed by Nodlik.
+
+
+## Music per page
+
+Put mp3 files in the `audio` folder with the same names as the pages:
+`cover.mp3`, `01.mp3`, `02.mp3`, ... `back.mp3`.
+The music loops while that page (or spread) is open and crossfades
+when you turn the page. Pages without a music file stay silent.
+Music starts after the first tap/flip (browser autoplay rule).
