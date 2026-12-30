@@ -16,6 +16,7 @@
 <meta name="twitter:title" content="Birthday Magazine — 26th Birthday Edition" />
 <meta name="twitter:description" content="Flip through the magazine, page by page." />
 <meta name="twitter:image" content="https://shovon021.github.io/my-flipbook/pages/cover.jpg" />
+<link rel="preload" as="image" href="pages/cover.jpg" fetchpriority="high">
 <link rel="icon" href="pages/cover.jpg" />
 <title>Birthday Magazine — 26th Birthday Edition</title>
 <style>
@@ -353,8 +354,6 @@
 (function(){
   "use strict";
 
-  var MIN_INNER = 12;   /* blank inner pages when no photos are added yet */
-  var MAX_INNER = 40;   /* inner photos are auto-detected up to 40.jpg    */
   var FLIP_MS   = 1250; /* one page turn, milliseconds: slow, like paper  */
 
   var stage   = document.getElementById("stage");
@@ -377,52 +376,26 @@
   function isPortrait(){ return window.innerHeight >= window.innerWidth; }
 
   /* ---------- find the photos in /pages ---------- */
-  function probe(src){
-    /* HEAD request only: with many pages we must not download and decode
-       every photo before the book can open. Missing file = blank page. */
-    if(window.fetch && location.protocol.indexOf("http") === 0){
-      return fetch(src, { method: "HEAD" }).then(function(r){
-        return r.ok ? src : null;
-      }).catch(function(){ return null; });
-    }
-    return new Promise(function(resolve){
-      var img = new Image();
-      img.onload  = function(){ resolve(src); };
-      img.onerror = function(){ resolve(null); };
-      img.src = src;
-    });
-  }
   function pad(n){ return (n < 10 ? "0" : "") + n; }
 
+  /* Instant manifest: known pages/music, no probing before the book opens.
+     Update INNER_PAGES / MUSIC_PAGES when adding pages or songs. */
+  var INNER_PAGES = 14;
+  var MUSIC_PAGES = [5];
   function loadImages(){
-    var jobs = [probe("pages/cover.jpg")];
-    var i;
-    for(i = 1; i <= MAX_INNER; i++) jobs.push(probe("pages/" + pad(i) + ".jpg"));
-    jobs.push(probe("pages/back.jpg"));
-
-    var audioJobs = [probe("audio/cover.mp3")];
-    for(i = 1; i <= MAX_INNER; i++) audioJobs.push(probe("audio/" + pad(i) + ".mp3"));
-    audioJobs.push(probe("audio/back.mp3"));
-
-    return Promise.all([Promise.all(jobs), Promise.all(audioJobs)]).then(function(all){
-      var results = all[0], audioResults = all[1];
-      var cover = results[0];
-      var back  = results[results.length - 1];
-      var inner = results.slice(1, results.length - 1);
-
-      var highest = 0;
-      inner.forEach(function(src, idx){ if(src) highest = idx + 1; });
-
-      var innerCount = Math.max(MIN_INNER, highest);
-      if(innerCount % 2 === 1) innerCount += 1;  /* keep spreads even */
-
-      images = [cover];
-      for(var k = 0; k < innerCount; k++) images.push(inner[k] || null);
-      images.push(back);
-      totalPages = images.length;   /* always even: cover + even inner + back */
-      music = [audioResults[0]];
-      for(var m = 0; m < innerCount; m++) music.push(audioResults[1 + m] || null);
-      music.push(audioResults[audioResults.length - 1]);
+    images = ["pages/cover.jpg"];
+    for(var k = 1; k <= INNER_PAGES; k++) images.push("pages/" + pad(k) + ".jpg");
+    images.push("pages/back.jpg");
+    totalPages = images.length;
+    music = images.map(function(_, idx){
+      return MUSIC_PAGES.indexOf(idx) >= 0 ? "audio/" + pad(idx) + ".mp3" : null;
+    });
+    return Promise.resolve();
+  }
+  /* preload every page in the background so flips are instant */
+  function preloadAll(){
+    images.forEach(function(src){
+      if(src){ var i = new Image(); i.decoding = "async"; i.src = src; }
     });
   }
 
@@ -739,7 +712,7 @@
   };
 
   /* ---------- start ---------- */
-  loadImages().then(function(){
+  loadImages().then(function(){ preloadAll();
     if(buildBook(0)) loading.classList.add("hidden");
   });
 })();
