@@ -644,10 +644,8 @@
   }
 
   /* ---------- input helpers ---------- */
-  var triedFullscreen = false;
   function goFullscreen(){
-    if(triedFullscreen || document.fullscreenElement) return;
-    triedFullscreen = true;
+    if(document.fullscreenElement) return;
     try{
       var p = document.documentElement.requestFullscreen &&
               document.documentElement.requestFullscreen();
@@ -656,6 +654,9 @@
       }).catch(function(){});
     }catch(e){}
   }
+  /* any click/tap/key anywhere enters fullscreen (browsers require a gesture) */
+  document.addEventListener("pointerdown", goFullscreen, { passive: true });
+  document.addEventListener("keydown", goFullscreen);
   stage.addEventListener("pointerdown", function(e){
     ensureAudio();
     if(!musicReady){ musicReady = true; updateMusic(); }
