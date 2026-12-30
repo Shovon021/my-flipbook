@@ -661,7 +661,9 @@
   /* any click/tap/key anywhere enters fullscreen (browsers require a gesture) */
   /* first tap layer: a clean gesture for fullscreen, then opens the cover */
   var fsTap = document.getElementById("fsTap");
-  if(fsTap) fsTap.addEventListener("click", function(){
+  /* computer only: on mobile the layer eats the first page-flip tap */
+  if(fsTap && !window.matchMedia("(hover:hover) and (pointer:fine)").matches) fsTap.remove();
+  else if(fsTap) fsTap.addEventListener("click", function(){
     fsTap.remove();
     goFullscreen();
     document.addEventListener("click", goFullscreen, true);
