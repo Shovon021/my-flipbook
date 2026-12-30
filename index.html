@@ -322,19 +322,75 @@
   }
   #backdrop .spark::before{animation:spinSlow 4.6s linear infinite}
   @keyframes spinSlow{to{transform:rotate(38deg)}}
+
+  /* ---------- light picnic garden backdrop ---------- */
+  #backdrop .sky{position:absolute;inset:0;
+    background:linear-gradient(to bottom,#bfe6f7 0%,#e8f7ff 34%,#fff6e8 58%,#eaf6df 78%,#cfe8b8 100%)}
+  #backdrop .sun{position:absolute;width:340px;height:340px;right:6%;top:-130px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,244,190,.95),rgba(255,225,150,.35) 55%,transparent 72%);filter:blur(6px)}
+  #backdrop .tree{position:absolute;bottom:16%;width:190px;height:330px;filter:blur(5px);opacity:.9}
+  #backdrop .tree.left{left:-38px}#backdrop .tree.right{right:-38px;transform:scaleX(-1)}
+  #backdrop .tree::before{content:"";position:absolute;left:50%;bottom:0;width:34px;height:190px;margin-left:-17px;
+    background:linear-gradient(90deg,#7a5230,#9c6b3f,#6e4828);border-radius:14px}
+  #backdrop .tree i{position:absolute;border-radius:50%;
+    background:radial-gradient(circle at 36% 30%,#a8d98a,#5da24e 62%,#3f7d36)}
+  #backdrop .tree i:nth-child(1){width:190px;height:190px;left:0;top:0}
+  #backdrop .tree i:nth-child(2){width:140px;height:140px;left:52px;top:66px}
+  #backdrop .tree i:nth-child(3){width:120px;height:120px;left:-24px;top:92px}
+  #backdrop .grass{position:absolute;left:-4%;right:-4%;bottom:-6%;height:34%;
+    background:radial-gradient(90% 120% at 50% 0%,#b9e29a 0%,#8fce6e 46%,#67ab4f 100%);
+    border-radius:50% 50% 0 0/28% 28% 0 0;filter:blur(3px)}
+  #backdrop .blanket{position:absolute;left:50%;bottom:-9%;width:min(920px,118vw);height:34%;
+    transform:translateX(-50%) perspective(420px) rotateX(46deg);transform-origin:bottom;
+    background:
+      repeating-linear-gradient(0deg,rgba(255,105,150,.55) 0 34px,rgba(255,255,255,.92) 34px 68px),
+      repeating-linear-gradient(90deg,rgba(255,105,150,.45) 0 34px,rgba(255,255,255,.85) 34px 68px);
+    background-blend-mode:multiply;border-radius:18px;filter:blur(2.2px);
+    box-shadow:0 -12px 44px rgba(120,80,40,.25)}
+  #backdrop .basket{position:absolute;left:7%;bottom:5.5%;width:118px;height:84px;filter:blur(2.4px);
+    background:repeating-linear-gradient(0deg,#c98d4e 0 10px,#a96f35 10px 20px);
+    border-radius:8px 8px 22px 22px;box-shadow:inset 0 -18px 26px rgba(90,50,10,.35),0 16px 30px rgba(90,60,20,.28)}
+  #backdrop .basket::before{content:"";position:absolute;left:8px;right:8px;top:-46px;height:58px;
+    border:11px solid #b57e3e;border-bottom:none;border-radius:70px 70px 0 0}
+  #backdrop .basket i{position:absolute;left:-6px;right:-6px;top:-13px;height:24px;border-radius:8px;
+    background:repeating-linear-gradient(90deg,#e3aa63 0 14px,#c98d4e 14px 28px)}
+  #backdrop .coffee{position:absolute;right:8.5%;bottom:6.5%;width:64px;height:52px;filter:blur(2px);
+    background:linear-gradient(180deg,#ffffff,#f3e6da);border-radius:6px 6px 20px 20px;
+    box-shadow:inset 0 -12px 18px rgba(160,110,70,.25),0 14px 26px rgba(90,60,20,.25)}
+  #backdrop .coffee::before{content:"";position:absolute;left:7px;right:7px;top:5px;height:14px;border-radius:50%;
+    background:radial-gradient(ellipse at 40% 40%,#a06a3b,#5f3a1c)}
+  #backdrop .coffee::after{content:"";position:absolute;right:-22px;top:10px;width:26px;height:28px;
+    border:7px solid #fff;border-left:none;border-radius:0 18px 18px 0}
+  #backdrop .coffee i{position:absolute;left:50%;top:-34px;width:10px;height:30px;margin-left:-5px;border-radius:50%;
+    background:rgba(255,255,255,.75);filter:blur(5px);animation:steam 3s ease-in-out infinite}
+  @keyframes steam{0%,100%{transform:translateY(4px) scaleY(.8);opacity:.35}50%{transform:translateY(-5px) scaleY(1.12);opacity:.8}}
+  #backdrop .flowers{position:absolute;inset:auto 0 2% 0;height:90px;filter:blur(2.6px);opacity:.9;
+    background:
+      radial-gradient(circle at 12% 62%,#ff8fab 0 6px,transparent 8px),
+      radial-gradient(circle at 24% 80%,#fff 0 5px,transparent 7px),
+      radial-gradient(circle at 78% 66%,#ffd166 0 6px,transparent 8px),
+      radial-gradient(circle at 88% 84%,#ff8fab 0 5px,transparent 7px),
+      radial-gradient(circle at 64% 88%,#fff 0 4px,transparent 6px),
+      radial-gradient(circle at 36% 90%,#ffd166 0 4px,transparent 6px)}
+  #backdrop .softlight{position:absolute;inset:0;
+    background:radial-gradient(75% 80% at 50% 42%,transparent 46%,rgba(255,250,235,.28) 100%)}
+
+  /* computer: full-screen book, no picnic scene */
+  @media (min-width:1024px) and (hover:hover){
+    #backdrop{display:none}
+  }
+
+  #backdrop .picnic{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);
+    object-fit:cover;object-position:center;filter:blur(2px) saturate(1.02) brightness(1.02)}
+  #backdrop .picnic-shade{position:absolute;inset:0;
+    background:radial-gradient(78% 86% at 50% 46%,transparent 42%,rgba(255,248,235,.20) 100%)}
 </style>
 </head>
 <body>
 
 <div id="backdrop" aria-hidden="true">
-  <div class="bokeh" style="width:110px;height:110px;left:7%;top:12%"></div>
-  <div class="bokeh" style="width:64px;height:64px;right:9%;top:64%"></div>
-  <div class="bokeh" style="width:52px;height:52px;left:18%;top:70%"></div>
-  <div class="spark" style="left:11%;top:24%;--c:#ffd166"></div>
-  <div class="spark small" style="left:22%;top:62%;--c:#ff8fab;animation-delay:-1.6s"></div>
-  <div class="spark" style="right:11%;top:20%;--c:#ffe3a3;animation-delay:-.8s"></div>
-  <div class="spark small" style="right:20%;top:66%;--c:#ffd166;animation-delay:-2.4s"></div>
-  <div class="vignette"></div>
+  <img class="picnic" src="pages/wood.jpg" alt="" />
+  <div class="picnic-shade"></div>
 </div>
 <div id="stage">
   <div id="bookWrap">
@@ -445,7 +501,9 @@
   /* ---------- sizing: page ratio 2:3, spread 4:3 ---------- */
   function computeSize(){
     var w = window.innerWidth, h = window.innerHeight;
-    var spreadW = Math.min(w * 0.995, h * 0.99 * 4 / 3, 1100);
+    var desktop = w >= 1024 && window.matchMedia("(hover:hover)").matches;
+    /* computer: magazine covers the whole screen (width full, height crops) */
+    var spreadW = desktop ? w : Math.min(w * 0.995, h * 0.99 * 4 / 3, 1100);
     var pw = Math.max(120, Math.floor(spreadW / 2));
     var ph = Math.floor(pw * 3 / 2);
     return { w: pw, h: ph };
