@@ -484,6 +484,7 @@
     pageFlip.loadFromHTML(book.querySelectorAll(".page"));
 
     pageFlip.on("flip", function(e){
+      paperSound(e.data === 0 || e.data >= totalPages - 2);
       current = e.data;
       syncImages();
       settle();
@@ -612,8 +613,13 @@
   /* Realistic page-turn sound: paper whoosh + fibre crackle + soft landing.
      Synthesised, no audio file needed. Louder than before so it is clearly
      audible on a phone speaker. */
+  var lastSoundAt = 0;
   function paperSound(hard){
+    var nowMs = Date.now();
+    if(nowMs - lastSoundAt < 700) return;  /* one sound per turn */
+    lastSoundAt = nowMs;
     ensureAudio();
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     if(!audioCtx || !noiseBuffer) return;
     try{
       var t = audioCtx.currentTime + 0.01;
@@ -670,7 +676,8 @@
     ensureAudio();
     setTimeout(function(){ if(window.flipbook && window.flipbook.current() === 0) window.flipbook.next(); }, 700);
   });
-  document.addEventListener("touchend", goFullscreen, { passive: true, capture: true });
+  document.addEventListener("touchend", function(){ ensureAudio(); goFullscreen(); }, { passive: true, capture: true });
+  document.addEventListener("click", ensureAudio, true);
   document.addEventListener("keydown", goFullscreen);
   stage.addEventListener("pointerdown", function(e){
     ensureAudio();
