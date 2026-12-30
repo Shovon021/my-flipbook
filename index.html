@@ -304,9 +304,6 @@
     82%,100%{transform:scale(1.34) rotate(16deg) translateY(16px);opacity:0}
   }
   @keyframes spinSlow{to{transform:rotate(38deg)}}
-  @media (min-width:1024px) and (hover:hover){
-    #backdrop{display:none}  /* computer: magazine covers the whole screen */
-  }
 </style>
 </head>
 <body>
@@ -402,9 +399,8 @@
   /* ---------- sizing: page ratio 2:3, spread 4:3 ---------- */
   function computeSize(){
     var w = window.innerWidth, h = window.innerHeight;
-    var desktop = w >= 1024 && window.matchMedia("(hover:hover)").matches;
-    /* computer: magazine covers the whole screen (width full, height crops) */
-    var spreadW = desktop ? w : Math.min(w * 0.995, h * 0.99 * 4 / 3, 1100);
+    /* whole spread always fits the screen: never cropped, any device */
+    var spreadW = Math.min(w * 0.995, h * 0.99 * 4 / 3);
     var pw = Math.max(120, Math.floor(spreadW / 2));
     var ph = Math.floor(pw * 3 / 2);
     return { w: pw, h: ph };
